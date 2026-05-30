@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broiler Growth Rate Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 p-4 md:p-8">
+    <div class="max-w-4xl mx-auto bg-white p-6 rounded-2xl shadow-lg border border-slate-200">
+        <h1 class="text-2xl font-bold text-slate-800 mb-2">Animal Husbandry: Growth Rate Calculus</h1>
+        <p class="text-slate-600 mb-6 italic">Visualizing the rate of weight gain for broilers in Malaysian farming.</p>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                <h2 class="font-bold text-blue-800 mb-2">The Biological Problem</h2>
+                <p class="text-sm text-blue-900 leading-relaxed">
+                    Broilers do not gain weight linearly. Growth starts slow, accelerates during the peak phase, and plateaus as they reach maturity. 
+                    Calculus allows us to find the <strong>instantaneous growth rate</strong> ($f'(x)$), which helps farmers determine when feed efficiency peaks.
+                </p>
+            </div>
+            <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100 font-mono text-xs">
+                <h2 class="font-bold text-emerald-800 mb-2">Mathematical Model</h2>
+                <p class="text-emerald-900">f(x) = L / (1 + e^(-k(x - x0)))</p>
+                <p class="text-emerald-700 mt-2">f'(x) = f(x) * k * (1 - f(x)/L)</p>
+                <p class="text-[10px] mt-2 text-emerald-600 italic">Where x = days, L = 3.5kg (max weight), k = 0.15 (growth rate constant)</p>
+            </div>
+        </div>
+
+        <div class="relative h-64 md:h-96">
+            <canvas id="growthChart"></canvas>
+        </div>
+
+        <div id="infoBox" class="mt-6 p-4 bg-slate-800 text-white rounded-xl hidden">
+            <h3 class="font-bold text-yellow-400">Analysis at <span id="daySpan">0</span> days</h3>
+            <p id="rateOutput" class="text-sm mt-1"></p>
+            <p id="laymanOutput" class="text-xs mt-2 text-slate-300 italic"></p>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        const L = 3.5, k = 0.15, x0 = 25;
+
+        const data = [];
+        for (let x = 0; x <= 50; x++) {
+            const weight = L / (1 + Math.exp(-k * (x - x0)));
+            data.push({ x, y: weight });
+        }
+
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.map(d => d.x),
+                datasets: [{
+                    label: 'Weight (kg)',
+                    data: data.map(d => d.y),
+                    borderColor: '#2563eb',
+                    tension: 0.4,
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const x = data[index].x;
+                        const f = data[index].y;
+                        const deriv = f * k * (1 - f/L);
+                        
+                        document.getElementById('daySpan').innerText = x;
+                        document.getElementById('rateOutput').innerText = `Growth Rate: ${deriv.toFixed(3)} kg/day`;
+                        document.getElementById('laymanOutput').innerText = deriv > 0.1 
+                            ? "High growth velocity: The broiler is currently in its most efficient conversion phase." 
+                            : "Growth leveling off: The broiler is approaching target harvest weight.";
+                        document.getElementById('infoBox').classList.remove('hidden');
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
